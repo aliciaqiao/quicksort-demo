@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Sort Visual Demo</title>
+  <style>
+    :root{
+      --bg:#0d1020; --card:#171b33; --ink:#f7f7ff; --muted:#b7bddb;
+      --accent:#8b5cf6; --pivot:#ffd166; --left:#06d6a0; --right:#ef476f; --done:#7bdff2;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--ink);background:radial-gradient(circle at top left,#32215f 0,#0d1020 35%,#070914 100%);min-height:100vh;padding:32px}
+    .wrap{max-width:1150px;margin:auto} header{text-align:center;margin-bottom:24px}
+    h1{font-size:clamp(2rem,5vw,4rem);margin:0;letter-spacing:-2px}.tag{color:var(--muted);font-size:1.1rem;margin-top:10px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.35);backdrop-filter:blur(10px)}
+    .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;margin-bottom:22px}
+    input{background:#0b0e1d;color:var(--ink);border:1px solid #3d4267;border-radius:12px;padding:12px 14px;min-width:300px;font-size:16px}
+    button{border:0;border-radius:14px;padding:12px 16px;font-weight:800;cursor:pointer;color:#080a14;background:var(--pivot);box-shadow:0 8px 0 #b88913;transition:.1s}button:hover{transform:translateY(-2px);box-shadow:0 10px 0 #b88913}button.secondary{background:#7bdff2;box-shadow:0 8px 0 #238aa0}button.dark{background:#c4b5fd;box-shadow:0 8px 0 #6d52c8}
+    .visual{height:300px;display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:28px 0;padding:18px;border-radius:18px;background:#0b0e1d;border:1px solid #303653;overflow-x:auto}
+    .barWrap{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:46px}.bar{width:42px;border-radius:12px 12px 6px 6px;background:linear-gradient(180deg,#8b5cf6,#4f46e5);display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font-weight:900;transition:.35s ease;color:white;border:3px solid transparent}.bar.pivot{background:linear-gradient(180deg,var(--pivot),#f59e0b);color:#151515}.bar.done{background:linear-gradient(180deg,var(--done),#0284c7);color:#06131a}
+    .badges{height:23px;display:flex;gap:3px}.badge{font-size:11px;font-weight:900;border-radius:999px;padding:4px 7px;color:#051016}.badge.left{background:var(--left)}.badge.right{background:var(--right);color:white}.badge.pivot{background:var(--pivot);color:#151515}.index{font-size:11px;color:#8990b7}
+    .explain{display:grid;grid-template-columns:1fr 1fr;gap:18px}.box{background:#0b0e1d;border:1px solid #303653;border-radius:18px;padding:18px;min-height:120px}.box h2{margin:0 0 10px;font-size:1.1rem;color:#fff}.message{font-size:1.08rem;line-height:1.55;color:#e9eaff}code{background:#222747;color:#fff;padding:3px 7px;border-radius:7px}.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;justify-content:center;color:var(--muted)}.pill{display:inline-flex;align-items:center;gap:6px;background:#0b0e1d;border:1px solid #303653;border-radius:999px;padding:7px 10px}.dot{width:13px;height:13px;border-radius:50%}pre{white-space:pre-wrap;color:#d7dbff;margin:0;line-height:1.5}.hint{color:var(--muted);font-size:.95rem;margin-top:8px}
+    @media(max-width:760px){.explain{grid-template-columns:1fr}.bar{width:30px}.barWrap{min-width:34px}.visual{gap:5px}body{padding:16px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header><h1>Quick Sort Visualiser ⚡</h1><div class="tag">Same colours all the way through: pivot = yellow, left pointer = green, right pointer = pink.</div></header>
+    <section class="card">
+      <div class="controls"><input id="numbers" value="4, 2, 6, 5, 3, 9" /><button onclick="buildSteps()">Start / Reset</button><button class="secondary" onclick="nextStep()">Next Step</button><button class="dark" onclick="randomList()">Random List</button></div>
+      <div class="visual" id="visual"></div>
+      <div class="legend"><span class="pill"><span class="dot" style="background:var(--pivot)"></span>Pivot</span><span class="pill"><span class="dot" style="background:var(--left)"></span>Left pointer</span><span class="pill"><span class="dot" style="background:var(--right)"></span>Right pointer</span><span class="pill"><span class="dot" style="background:var(--done)"></span>Sorted/fixed</span></div>
+      <div class="explain" style="margin-top:24px"><div class="box"><h2>What is happening?</h2><div class="message" id="message">Press <b>Start / Reset</b> to begin.</div></div><div class="box"><h2>How Quick Sort picks and uses a pivot</h2><pre>1. Pick one value as the pivot.
+   This demo uses the middle item.
+2. Left pointer moves right until it finds a value ≥ pivot.
+3. Right pointer moves left until it finds a value ≤ pivot.
+4. Swap those two misplaced values.
+5. When pointers cross, split the list and repeat on both sides.</pre><div class="hint">Important: the pivot helps split the list. It does not magically sort everything in one step.</div></div></div>
+    </section>
+  </div>
+<script>
+let steps=[], stepIndex=0, maxVal=10;
+function parseNums(){return document.getElementById('numbers').value.split(',').map(x=>parseInt(x.trim())).filter(x=>!isNaN(x));}
+function addStep(arr,msg,pivot=-1,left=-1,right=-1,done=[]){steps.push({arr:[...arr],msg,pivot,left,right,done:[...done]});}
+function quickSortDemo(arr,low,high,done){
+  if(low>high) return;
+  if(low===high){done.push(low);addStep(arr,`Only one item left: <code>${arr[low]}</code>. It is already sorted.`,low,-1,-1,done);return;}
+  let pivotIndex=Math.floor((low+high)/2); let pivot=arr[pivotIndex]; let left=low; let right=high;
+  addStep(arr,`Pick the middle value as the pivot: <code>${pivot}</code>. Now use two pointers to split this section from index <code>${low}</code> to <code>${high}</code>.`,pivotIndex,left,right,done);
+  while(left<=right){
+    while(arr[left]<pivot){addStep(arr,`Left pointer sees <code>${arr[left]}</code>. It is smaller than pivot <code>${pivot}</code>, so it is already on the correct side. Move left pointer right.`,pivotIndex,left,right,done);left++;}
+    if(left<=right) addStep(arr,`Left pointer stops at <code>${arr[left]}</code> because it is not smaller than pivot <code>${pivot}</code>.`,pivotIndex,left,right,done);
+    while(arr[right]>pivot){addStep(arr,`Right pointer sees <code>${arr[right]}</code>. It is larger than pivot <code>${pivot}</code>, so it is already on the correct side. Move right pointer left.`,pivotIndex,left,right,done);right--;}
+    if(left<=right) addStep(arr,`Right pointer stops at <code>${arr[right]}</code> because it is not larger than pivot <code>${pivot}</code>.`,pivotIndex,left,right,done);
+    if(left<=right){
+      addStep(arr,`Swap <code>${arr[left]}</code> and <code>${arr[right]}</code>. This moves a larger value right and a smaller value left.`,pivotIndex,left,right,done);
+      [arr[left],arr[right]]=[arr[right],arr[left]];
+      if(pivotIndex===left) pivotIndex=right; else if(pivotIndex===right) pivotIndex=left;
+      addStep(arr,`After swapping, move both pointers inward.`,pivotIndex,left,right,done);
+      left++; right--;
+    }
+  }
+  addStep(arr,`Pointers have crossed. This section is partitioned: values on the left are ≤ pivot and values on the right are ≥ pivot. Now quick sort each side.`,pivotIndex,left,right,done);
+  if(low<right) quickSortDemo(arr,low,right,done);
+  if(left<high) quickSortDemo(arr,left,high,done);
+  for(let k=low;k<=high;k++){ if(!done.includes(k)) done.push(k); }
+  addStep(arr,`The section from index <code>${low}</code> to <code>${high}</code> is now sorted.`,pivotIndex,-1,-1,done);
+}
+function buildSteps(){let arr=parseNums();if(arr.length===0)arr=[4,2,6,5,3,9];maxVal=Math.max(...arr.map(x=>Math.abs(x)),1);steps=[];stepIndex=0;addStep(arr,'Original list. Quick sort will repeatedly pick pivots and partition smaller sections.');quickSortDemo([...arr],0,arr.length-1,[]);addStep([...arr].sort((a,b)=>a-b),'Finished! The whole list is sorted.',-1,-1,-1,arr.map((_,i)=>i));render();}
+function render(){const s=steps[stepIndex];const visual=document.getElementById('visual');visual.innerHTML='';s.arr.forEach((num,idx)=>{const wrap=document.createElement('div');wrap.className='barWrap';const bar=document.createElement('div');bar.className='bar';if(s.done.includes(idx))bar.classList.add('done');if(idx===s.pivot)bar.classList.add('pivot');bar.style.height=(45+Math.abs(num)/maxVal*180)+'px';bar.innerHTML=num;const badges=document.createElement('div');badges.className='badges';if(idx===s.pivot){let b=document.createElement('span');b.className='badge pivot';b.textContent='P';badges.appendChild(b);}if(idx===s.left){let b=document.createElement('span');b.className='badge left';b.textContent='L';badges.appendChild(b);}if(idx===s.right){let b=document.createElement('span');b.className='badge right';b.textContent='R';badges.appendChild(b);}const index=document.createElement('div');index.className='index';index.textContent='i='+idx;wrap.appendChild(bar);wrap.appendChild(badges);wrap.appendChild(index);visual.appendChild(wrap);});document.getElementById('message').innerHTML=`Step ${stepIndex+1}/${steps.length}: ${s.msg}`;}
+function nextStep(){if(steps.length===0)buildSteps();else if(stepIndex<steps.length-1){stepIndex++;render();}}
+function randomList(){const arr=Array.from({length:8},()=>Math.floor(Math.random()*18)+1);document.getElementById('numbers').value=arr.join(', ');buildSteps();}
+buildSteps();
+</script>
+</body>
+</html>
